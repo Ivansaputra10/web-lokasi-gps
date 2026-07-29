@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deteksi Lokasi Presisi</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f4f6f8;
+            color: #333;
+        }
+        .card {
+            background: #ffffff;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            max-width: 360px;
+            width: 100%;
+            text-align: center;
+        }
+        .status {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 16px;
+        }
+        .coordinates {
+            font-size: 18px;
+            font-weight: bold;
+            color: #1a73e8;
+            margin: 12px 0;
+            word-break: break-all;
+        }
+        .accuracy {
+            font-size: 12px;
+            color: #2e7d32;
+            font-weight: 600;
+        }
+        button {
+            background-color: #25d366;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h3>Titik Koordinat GPS</h3>
+    <p id="status" class="status">Meminta izin lokasi...</p>
+    
+    <div id="result" style="display: none;">
+        <p>Koordinat Anda:</p>
+        <div id="coords" class="coordinates">-</div>
+        <p id="accuracy" class="accuracy">-</p>
+        
+        <button id="btnShare" onclick="kirimKeWA()">Kirim Hasil ke WhatsApp</button>
+    </div>
+</div>
+
+<script>
+    let currentLat = null;
+    let currentLng = null;
+
+    // Konfigurasi untuk akurasi tinggi (< 10 meter)
+    const options = {
+        enableHighAccuracy: true, // Memaksa HP menggunakan sensor GPS fisik
+        timeout: 15000,           // Waktu tunggu maksimal 15 detik
+        maximumAge: 0             // Mengambil lokasi terbaru (bukan data cache)
+    };
+
+    function getLocation() {
+        if ("geolocation" in navigator) {
+            navigator.geolocation.getCurrentPosition(success, error, options);
+        } else {
+            document.getElementById("status").innerText = "Browser Anda tidak mendukung Geolocation.";
+        }
+    }
+
+    function success(position) {
+        currentLat = position.coords.latitude;
+        currentLng = position.coords.longitude;
+        const accuracyInMeters = position.coords.accuracy.toFixed(1);
+
+        document.getElementById("status").style.display = "none";
+        document.getElementById("result").style.display = "block";
+
+        document.getElementById("coords").innerText = `${currentLat}, ${currentLng}`;
+        document.getElementById("accuracy").innerText = `Akurasi: ±${accuracyInMeters} meter`;
+    }
+
+    function error(err) {
+        let text = "Gagal mengambil lokasi.";
+        if (err.code === 1) text = "Izin lokasi ditolak. Harap izinkan akses lokasi di HP Anda.";
+        else if (err.code === 2) text = "Sinyal GPS tidak ditemukan. Pastikan GPS HP aktif.";
+        else if (err.code === 3) text = "Waktu pengambilan lokasi habis. Coba lagi.";
+
+        document.getElementById("status").innerText = text;
+    }
+
+    function kirimKeWA() {
+        if (!currentLat || !currentLng) return;
+        const mapsUrl = `https://maps.google.com/?q=${currentLat},${currentLng}`;
+        const pesan = `Halo, ini titik koordinat GPS saya:\n\n${currentLat}, ${currentLng}\n\nLink Google Maps:\n${mapsUrl}`;
+        window.location.href = `https://wa.me/?text=${encodeURIComponent(pesan)}`;
+    }
+
+    // Jalankan fungsi otomatis saat halaman dimuat
+    window.onload = getLocation;
+</script>
+
+</body>
+</html>
