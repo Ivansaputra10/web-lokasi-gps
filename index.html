@@ -3,71 +3,222 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Deteksi Lokasi Presisi</title>
+    <title>Cek Lokasi GPS Presisi</title>
     <style>
+        :root {
+            --pln-blue: #0072bc;
+            --pln-yellow: #fdb913;
+            --pln-dark-blue: #005a96;
+            --text-color: #333;
+            --background-color: #f0f7ff;
+        }
+
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 100vh;
+            margin: 0;
+            background-color: var(--background-color);
+            color: var(--text-color);
+        }
+
+        header, footer {
+            background-color: #ffffff;
+            padding: 15px 30px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logos-container {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .logo-pln {
+            height: 50px; /* Sesuaikan tinggi */
+            width: auto;
+        }
+
+        .logo-danantara {
+            height: 40px; /* Sesuaikan tinggi */
+            width: auto;
+        }
+
+        main {
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            background-color: #f4f6f8;
-            color: #333;
+            flex-grow: 1;
+            padding: 20px;
         }
+
         .card {
             background: #ffffff;
-            padding: 24px;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            max-width: 360px;
+            padding: 40px 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 114, 188, 0.1);
+            max-width: 400px;
             width: 100%;
             text-align: center;
+            border-top: 5px solid var(--pln-yellow);
         }
+
+        h3 {
+            color: var(--pln-blue);
+            margin-top: 0;
+            margin-bottom: 25px;
+            font-size: 24px;
+        }
+
         .status {
-            font-size: 14px;
-            color: #666;
-            margin-bottom: 16px;
+            font-size: 16px;
+            color: #777;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
         }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--pln-blue);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .coordinates-box {
+            background-color: #e6f1faff;
+            border: 2px dashed var(--pln-blue);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+
         .coordinates {
-            font-size: 18px;
+            font-size: 20px;
             font-weight: bold;
-            color: #1a73e8;
-            margin: 12px 0;
+            color: var(--pln-dark-blue);
             word-break: break-all;
+            margin: 0;
         }
+
         .accuracy {
-            font-size: 12px;
+            font-size: 14px;
             color: #2e7d32;
             font-weight: 600;
+            margin-top: 10px;
+            margin-bottom: 0;
         }
-        button {
-            background-color: #25d366;
-            color: white;
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn {
             border: none;
-            padding: 12px 20px;
-            border-radius: 8px;
+            padding: 14px 20px;
+            border-radius: 10px;
             font-weight: bold;
+            font-size: 16px;
             cursor: pointer;
             width: 100%;
-            margin-top: 16px;
+            transition: transform 0.1s, box-shadow 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
         }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-wa {
+            background-color: #25d366;
+            color: white;
+            box-shadow: 0 4px 6px rgba(37, 211, 102, 0.2);
+        }
+
+        .btn-wa:hover {
+            background-color: #20b858;
+            box-shadow: 0 6px 12px rgba(37, 211, 102, 0.3);
+        }
+
+        .btn-maps {
+            background-color: var(--pln-blue);
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 114, 188, 0.2);
+        }
+
+        .btn-maps:hover {
+            background-color: var(--pln-dark-blue);
+            box-shadow: 0 6px 12px rgba(0, 114, 188, 0.3);
+        }
+
+        footer {
+            font-size: 12px;
+            color: #999;
+            text-align: center;
+            justify-content: center;
+        }
+
     </style>
 </head>
 <body>
 
-<div class="card">
-    <h3>Titik Koordinat GPS</h3>
-    <p id="status" class="status">Meminta izin lokasi...</p>
-    
-    <div id="result" style="display: none;">
-        <p>Koordinat Anda:</p>
-        <div id="coords" class="coordinates">-</div>
-        <p id="accuracy" class="accuracy">-</p>
-        
-        <button id="btnShare" onclick="kirimKeWA()">Kirim Hasil ke WhatsApp</button>
+<header>
+    <div class="logos-container">
+        <!-- Gunakan placeholder logo. Ganti 'src' dengan URL logo asli Anda jika ada. -->
+        <img src="https://upload.wikimedia.org/wikipedia/commons/9/97/Logo_PLN.png" alt="Logo PLN" class="logo-pln">
+        <img src="https://i.logos-download.com/114236/31133-a03fdeccb09160d96e50de5ec9fdbb6a.png/Danantara_Indonesia_Logo_2025.png?dl" alt="Logo Danantara" class="logo-danantara">
     </div>
-</div>
+</header>
+
+<main>
+    <div class="card">
+        <h3>Titik Koordinat Anda</h3>
+        
+        <div id="status" class="status">
+            <div class="spinner"></div>
+            <span>Meminta izin akses GPS...</span>
+        </div>
+        
+        <div id="result" style="display: none;">
+            <p>Lokasi presisi berhasil ditemukan:</p>
+            <div class="coordinates-box">
+                <p id="coords" class="coordinates">-</p>
+                <p id="accuracy" class="accuracy">-</p>
+            </div>
+            
+            <div class="button-group">
+                <a id="btnMaps" class="btn btn-maps" target="_blank">Lihat di Google Maps</a>
+                <button id="btnShare" class="btn btn-wa" onclick="kirimKeWA()">Bagikan via WhatsApp</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer>
+    &copy; 2024 Layanan Koordinat Presisi. Dipersembahkan untuk kenyamanan Anda.
+</footer>
 
 <script>
     let currentLat = null;
@@ -84,7 +235,7 @@
         if ("geolocation" in navigator) {
             navigator.geolocation.getCurrentPosition(success, error, options);
         } else {
-            document.getElementById("status").innerText = "Browser Anda tidak mendukung Geolocation.";
+            document.getElementById("status").innerHTML = "<span>Browser Anda tidak mendukung Geolocation.</span>";
         }
     }
 
@@ -97,22 +248,25 @@
         document.getElementById("result").style.display = "block";
 
         document.getElementById("coords").innerText = `${currentLat}, ${currentLng}`;
-        document.getElementById("accuracy").innerText = `Akurasi: ±${accuracyInMeters} meter`;
+        document.getElementById("accuracy").innerText = `Tingkat Akurasi: ±${accuracyInMeters} meter`;
+        
+        // Update link Google Maps
+        document.getElementById("btnMaps").href = `https://www.google.com/maps/search/?api=1&query=${currentLat},${currentLng}`;
     }
 
     function error(err) {
         let text = "Gagal mengambil lokasi.";
-        if (err.code === 1) text = "Izin lokasi ditolak. Harap izinkan akses lokasi di HP Anda.";
-        else if (err.code === 2) text = "Sinyal GPS tidak ditemukan. Pastikan GPS HP aktif.";
-        else if (err.code === 3) text = "Waktu pengambilan lokasi habis. Coba lagi.";
+        if (err.code === 1) text = "Akses ditolak. Mohon 'Izinkan' lokasi di browser HP Anda.";
+        else if (err.code === 2) text = "Sinyal GPS lemah atau mati. Pastikan GPS aktif.";
+        else if (err.code === 3) text = "Waktu habis. Coba refresh halaman.";
 
-        document.getElementById("status").innerText = text;
+        document.getElementById("status").innerHTML = `<span>${text}</span>`;
     }
 
     function kirimKeWA() {
         if (!currentLat || !currentLng) return;
-        const mapsUrl = `https://maps.google.com/?q=${currentLat},${currentLng}`;
-        const pesan = `Halo, ini titik koordinat GPS saya:\n\n${currentLat}, ${currentLng}\n\nLink Google Maps:\n${mapsUrl}`;
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${currentLat},${currentLng}`;
+        const pesan = `Halo, ini titik koordinat GPS saya:\n\n${currentLat}, ${currentLng}\n\nLihat di Google Maps:\n${mapsUrl}`;
         window.location.href = `https://wa.me/?text=${encodeURIComponent(pesan)}`;
     }
 
