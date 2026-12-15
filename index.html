@@ -3,53 +3,44 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cek Lokasi GPS Presisi</title>
-    <!-- Leaflet CSS untuk Peta Interaktif -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <title>Cek Lokasi & Foto Geotagging</title>
     <style>
         :root {
             --pln-blue: #0072bc;
             --pln-yellow: #fdb913;
             --pln-dark-blue: #005a96;
-            --bg-color: #f4f8fb;
-            --card-bg: #ffffff;
-            --text-main: #2d3748;
-            --success-color: #10b981;
-            --warning-color: #f59e0b;
-        }
-
-        * {
-            box-sizing: border-box;
-            transition: all 0.3s ease;
+            --text-color: #333;
+            --background-color: #f0f7ff;
         }
 
         body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             display: flex;
             flex-direction: column;
+            justify-content: space-between;
             min-height: 100vh;
             margin: 0;
-            background-color: var(--bg-color);
-            color: var(--text-main);
+            background-color: var(--background-color);
+            color: var(--text-color);
         }
 
-        header {
-            background-color: var(--card-bg);
-            padding: 15px 25px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+        header, footer {
+            background-color: #ffffff;
+            padding: 15px 24px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
             display: flex;
-            justify-content: center;
+            justify-content: space-between;
             align-items: center;
         }
 
         .logos-container {
             display: flex;
             align-items: center;
-            gap: 20px;
+            gap: 16px;
         }
 
         .logo-pln { height: 42px; width: auto; }
-        .logo-danantara { height: 35px; width: auto; }
+        .logo-danantara { height: 34px; width: auto; }
 
         main {
             display: flex;
@@ -60,126 +51,104 @@
         }
 
         .card {
-            background: var(--card-bg);
-            padding: 28px 24px;
-            border-radius: 24px;
-            box-shadow: 0 12px 35px rgba(0, 114, 188, 0.08);
-            max-width: 450px;
+            background: #ffffff;
+            padding: 30px 24px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 114, 188, 0.1);
+            max-width: 420px;
             width: 100%;
             text-align: center;
-            border-top: 6px solid var(--pln-yellow);
+            border-top: 5px solid var(--pln-yellow);
         }
 
         h3 {
             color: var(--pln-blue);
-            margin: 0 0 8px 0;
-            font-size: 22px;
-            font-weight: 700;
-        }
-
-        .subtitle {
-            font-size: 13px;
-            color: #718096;
-            margin-bottom: 20px;
-        }
-
-        /* Radar Scanning Animation */
-        .radar-container {
-            position: relative;
-            width: 60px;
-            height: 60px;
-            margin: 15px auto;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .radar-pulse {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 114, 188, 0.15);
-            border-radius: 50%;
-            animation: pulse 1.8s infinite ease-out;
-        }
-
-        .radar-dot {
-            width: 16px;
-            height: 16px;
-            background-color: var(--pln-blue);
-            border-radius: 50%;
-            z-index: 2;
-        }
-
-        @keyframes pulse {
-            0% { transform: scale(0.5); opacity: 1; }
-            100% { transform: scale(1.8); opacity: 0; }
-        }
-
-        /* Peta Interaktif */
-        #map {
-            height: 180px;
-            width: 100%;
-            border-radius: 16px;
+            margin-top: 0;
             margin-bottom: 18px;
-            border: 2px solid #edf2f7;
-            overflow: hidden;
+            font-size: 22px;
+        }
+
+        .status {
+            font-size: 15px;
+            color: #666;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--pln-blue);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
 
         .coordinates-box {
-            background-color: #f0f7fc;
-            border: 1.5px dashed var(--pln-blue);
-            border-radius: 14px;
+            background-color: #e6f1fa;
+            border: 2px dashed var(--pln-blue);
+            border-radius: 10px;
             padding: 14px;
-            margin-bottom: 16px;
-            position: relative;
+            margin: 16px 0;
         }
 
         .coordinates {
             font-size: 18px;
-            font-weight: 700;
+            font-weight: bold;
             color: var(--pln-dark-blue);
-            letter-spacing: 0.5px;
+            word-break: break-all;
             margin: 0;
-            font-family: monospace;
         }
 
-        /* Dynamic Accuracy Badge */
-        .badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 12px;
-            border-radius: 20px;
-            font-size: 12px;
+        .accuracy {
+            font-size: 13px;
+            color: #2e7d32;
             font-weight: 600;
             margin-top: 8px;
+            margin-bottom: 0;
         }
 
-        .badge-high {
-            background-color: #d1fae5;
-            color: #065f46;
+        /* Input Keterangan Opsional */
+        .input-catatan {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-top: 10px;
+            outline: none;
         }
 
-        .badge-low {
-            background-color: #fef3c7;
-            color: #92400e;
+        .input-catatan:focus {
+            border-color: var(--pln-blue);
         }
 
         .button-group {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
+            margin-top: 20px;
         }
 
         .btn {
             border: none;
-            padding: 12px 18px;
-            border-radius: 12px;
-            font-weight: 600;
-            font-size: 14px;
+            padding: 13px 18px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 15px;
             cursor: pointer;
             width: 100%;
+            box-sizing: border-box;
+            transition: transform 0.1s, box-shadow 0.2s;
             text-decoration: none;
             display: inline-flex;
             justify-content: center;
@@ -187,26 +156,56 @@
             gap: 8px;
         }
 
+        .btn:active { transform: translateY(1px); }
+
+        .btn-camera {
+            background-color: var(--pln-yellow);
+            color: #1e293b;
+            box-shadow: 0 4px 6px rgba(253, 185, 19, 0.25);
+        }
+
+        .btn-camera:hover { background-color: #eab308; }
+
         .btn-wa {
             background-color: #25d366;
             color: white;
-            box-shadow: 0 4px 12px rgba(37, 211, 102, 0.25);
+            box-shadow: 0 4px 6px rgba(37, 211, 102, 0.2);
         }
 
         .btn-wa:hover { background-color: #20b858; }
 
-        .btn-copy {
-            background-color: #edf2f7;
-            color: #4a5568;
+        .btn-maps {
+            background-color: var(--pln-blue);
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 114, 188, 0.2);
         }
 
-        .btn-copy:hover { background-color: #e2e8f0; }
+        .btn-maps:hover { background-color: var(--pln-dark-blue); }
+
+        .btn-download {
+            background-color: #0f172a;
+            color: white;
+        }
+
+        /* Preview Hasil Foto Watermark */
+        #photoPreviewContainer {
+            margin-top: 20px;
+            display: none;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 18px;
+        }
+
+        #photoPreview {
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            margin-bottom: 12px;
+        }
 
         footer {
             font-size: 12px;
-            color: #a0aec0;
-            text-align: center;
-            padding: 20px;
+            color: #999;
+            justify-content: center;
         }
     </style>
 </head>
@@ -221,153 +220,231 @@
 
 <main>
     <div class="card">
-        <h3>Lokasi Presisi GPS</h3>
-        <p class="subtitle">Sistem pemantauan koordinat otomatis</p>
+        <h3>Titik Koordinat & Foto</h3>
         
-        <!-- Status Loading / Scanning -->
-        <div id="status-container">
-            <div class="radar-container">
-                <div class="radar-pulse"></div>
-                <div class="radar-dot"></div>
-            </div>
-            <p id="status-text" style="font-size: 14px; color: #4a5568;">Mengunci sinyal satelit GPS...</p>
+        <div id="status" class="status">
+            <div class="spinner"></div>
+            <span>Mengunci sinyal satelit GPS...</span>
         </div>
         
-        <!-- Hasil & Peta Interaktif -->
         <div id="result" style="display: none;">
-            <div id="map"></div>
-
             <div class="coordinates-box">
                 <p id="coords" class="coordinates">-</p>
-                <div id="accuracy-badge" class="badge badge-low">
-                    <span id="accuracy-text">Mencari akurasi terbaik...</span>
-                </div>
+                <p id="accuracy" class="accuracy">-</p>
             </div>
-            
+
+            <!-- Kolom Opsional untuk Keterangan Lokasi / ID Pelanggan -->
+            <input type="text" id="catatanInput" class="input-catatan" placeholder="Catatan tambahan (Opsional: IDPEL / Nama / Keterangan)">
+
             <div class="button-group">
-                <button class="btn btn-wa" onclick="kirimKeWA()">
-                    📱 Bagikan ke WhatsApp
-                </button>
-                <button id="btnCopy" class="btn btn-copy" onclick="salinKoordinat()">
-                    📋 Salin Koordinat
-                </button>
+                <!-- Input Kamera Tersembunyi -->
+                <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display: none;" onchange="prosesFoto(event)">
+                
+                <button class="btn btn-camera" onclick="bukaKamera()">📷 Ambil Foto + Watermark GPS</button>
+                <button id="btnShare" class="btn btn-wa" onclick="kirimKeWA()">Kirim Tikor ke WhatsApp</button>
+                <a id="btnMaps" class="btn btn-maps" target="_blank">Cek di Google Maps</a>
+            </div>
+
+            <!-- Area Hasil Foto -->
+            <div id="photoPreviewContainer">
+                <p style="font-size: 13px; color: #475569; margin-bottom: 8px; font-weight: 600;">Hasil Foto Geotagging:</p>
+                <img id="photoPreview" alt="Hasil Foto Watermark">
+                <div class="button-group" style="margin-top: 8px;">
+                    <a id="btnDownloadFoto" class="btn btn-download" download="foto-tikor-gps.jpg">⬇️ Simpan Foto ke Galeri</a>
+                    <button class="btn btn-wa" onclick="bagikanFotoWA()">📤 Bagikan Foto + Tikor ke WA</button>
+                </div>
             </div>
         </div>
     </div>
 </main>
 
+<!-- Canvas tersembunyi untuk menggambar watermark -->
+<canvas id="watermarkCanvas" style="display: none;"></canvas>
+
 <footer>
     &copy; 2026 Layanan Koordinat Presisi
 </footer>
 
-<!-- Leaflet JS untuk Peta -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
 <script>
     let currentLat = null;
     let currentLng = null;
-    let map = null;
-    let marker = null;
-    let accuracyCircle = null;
+    let currentAcc = null;
     let watchId = null;
+    let watermarkedBlob = null;
 
     const options = {
         enableHighAccuracy: true,
-        timeout: 30000,
+        timeout: 20000,
         maximumAge: 0
     };
 
-    function startTracking() {
+    function getLocation() {
         if ("geolocation" in navigator) {
-            // watchPosition terus melacak sampai mendapatkan sinyal paling akurat (< 10 meter)
             watchId = navigator.geolocation.watchPosition(success, error, options);
         } else {
-            document.getElementById("status-text").innerText = "Browser tidak mendukung GPS.";
+            document.getElementById("status").innerHTML = "<span>Browser Anda tidak mendukung Geolocation.</span>";
         }
     }
 
     function success(position) {
-        currentLat = position.coords.latitude;
-        currentLng = position.coords.longitude;
-        const accuracy = position.coords.accuracy.toFixed(1);
+        currentLat = position.coords.latitude.toFixed(6); // Format desimal 6 digit
+        currentLng = position.coords.longitude.toFixed(6);
+        currentAcc = position.coords.accuracy.toFixed(1);
 
-        // Tampilkan container hasil jika pertama kali dapat data
-        document.getElementById("status-container").style.display = "none";
+        document.getElementById("status").style.display = "none";
         document.getElementById("result").style.display = "block";
 
-        // Update teks koordinat
-        document.getElementById("coords").innerText = `${currentLat.toFixed(6)}, ${currentLng.toFixed(6)}`;
+        document.getElementById("coords").innerText = `${currentLat}, ${currentLng}`;
+        document.getElementById("accuracy").innerText = `Akurasi GPS: ±${currentAcc} meter`;
+        document.getElementById("btnMaps").href = `https://www.google.com/maps/search/?api=1&query=${currentLat},${currentLng}`;
 
-        // Update Badge Akurasi secara Dinamis
-        const badgeEl = document.getElementById("accuracy-badge");
-        const badgeText = document.getElementById("accuracy-text");
-
-        if (accuracy <= 10) {
-            badgeEl.className = "badge badge-high";
-            badgeText.innerText = `🎯 Akurasi Tinggi: ±${accuracy}m`;
-        } else {
-            badgeEl.className = "badge badge-low";
-            badgeText.innerText = `📡 Mencari sinyal lebih akurat... (±${accuracy}m)`;
-        }
-
-        // Inisialisasi atau Update Peta Leaflet
-        updateMap(currentLat, currentLng, accuracy);
-    }
-
-    function updateMap(lat, lng, accuracy) {
-        if (!map) {
-            // Buat instance peta baru
-            map = L.map('map', { zoomControl: false }).setView([lat, lng], 17);
-            
-            // Tile layer gratis dari OpenStreetMap
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 19,
-            }).addTo(map);
-
-            marker = L.marker([lat, lng]).addTo(map);
-            accuracyCircle = L.circle([lat, lng], {
-                radius: accuracy,
-                color: '#0072bc',
-                fillColor: '#0072bc',
-                fillOpacity: 0.15
-            }).addTo(map);
-        } else {
-            // Update posisi jika peta sudah ada
-            const newPos = [lat, lng];
-            map.setView(newPos, 17);
-            marker.setLatLng(newPos);
-            accuracyCircle.setLatLng(newPos);
-            accuracyCircle.setRadius(accuracy);
+        // Hentikan pencarian terus-menerus jika akurasi sudah sangat tajam (<= 5m)
+        if (position.coords.accuracy <= 5) {
+            navigator.geolocation.clearWatch(watchId);
         }
     }
 
     function error(err) {
-        let msg = "Gagal mengambil lokasi.";
-        if (err.code === 1) msg = "Akses GPS ditolak. Izinkan lokasi di browser Anda.";
-        else if (err.code === 2) msg = "Sinyal GPS lemah/mati. Nyalakan GPS HP Anda.";
-        else if (err.code === 3) msg = "Waktu GPS habis. Mengulang pencarian...";
-
-        document.getElementById("status-text").innerText = msg;
+        let text = "Gagal mengambil lokasi.";
+        if (err.code === 1) text = "Akses lokasi ditolak. Mohon 'Izinkan' lokasi di browser HP Anda.";
+        else if (err.code === 2) text = "Sinyal GPS lemah. Pastikan GPS aktif dan berada di luar ruangan.";
+        else if (err.code === 3) text = "Waktu pencarian GPS habis. Coba refresh halaman.";
+        document.getElementById("status").innerHTML = `<span>${text}</span>`;
     }
 
-    function salinKoordinat() {
-        if (!currentLat || !currentLng) return;
-        const text = `${currentLat}, ${currentLng}`;
-        navigator.clipboard.writeText(text).then(() => {
-            const btn = document.getElementById("btnCopy");
-            btn.innerText = "✅ Tersalin!";
-            setTimeout(() => btn.innerText = "📋 Salin Koordinat", 2000);
-        });
+    function bukaKamera() {
+        if (!currentLat || !currentLng) {
+            alert("Tunggu sebentar hingga titik koordinat GPS terkunci terlebih dahulu.");
+            return;
+        }
+        document.getElementById("cameraInput").click();
+    }
+
+    function prosesFoto(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.getElementById("watermarkCanvas");
+                const ctx = canvas.getContext("2d");
+
+                // Batasi lebar maksimal agar ukuran file tetap ringan & cepat dikirim WA (max 1280px)
+                const maxWidth = 1280;
+                const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+                canvas.width = img.width * scale;
+                canvas.height = img.height * scale;
+
+                // 1. Gambar foto asli ke canvas
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                // 2. Siapkan teks tanggal, waktu, dan koordinat desimal
+                const now = new Date();
+                const tanggal = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                const waktu = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':');
+                const catatan = document.getElementById("catatanInput").value.trim();
+
+                const lines = [
+                    `Tanggal : ${tanggal} ${waktu} WITA`,
+                    `Tikor   : ${currentLat}, ${currentLng}`,
+                    `Akurasi : ±${currentAcc} meter`
+                ];
+                if (catatan) {
+                    lines.push(`Ket     : ${catatan}`);
+                }
+
+                // 3. Pengaturan ukuran font proporsional terhadap resolusi foto
+                const fontSize = Math.max(16, Math.round(canvas.width * 0.024));
+                const lineHeight = fontSize * 1.4;
+                const padding = fontSize * 0.8;
+                const boxHeight = (lines.length * lineHeight) + (padding * 1.4);
+
+                ctx.font = `bold ${fontSize}px monospace`;
+                let maxTextWidth = 0;
+                lines.forEach(line => {
+                    const w = ctx.measureText(line).width;
+                    if (w > maxTextWidth) maxTextWidth = w;
+                });
+                const boxWidth = maxTextWidth + (padding * 2);
+
+                // Posisi di kiri bawah
+                const boxX = padding;
+                const boxY = canvas.height - boxHeight - padding;
+
+                // 4. Gambar latar belakang hitam transparan agar tulisan terbaca jelas di semua kondisi cahaya
+                ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+                ctx.beginPath();
+                ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 8);
+                ctx.fill();
+
+                // Garis aksen kuning PLN di sisi kiri kotak watermark
+                ctx.fillStyle = "#fdb913";
+                ctx.fillRect(boxX, boxY, 6, boxHeight);
+
+                // 5. Tulis teks watermark berwarna putih
+                ctx.fillStyle = "#ffffff";
+                ctx.textBaseline = "top";
+                lines.forEach((line, index) => {
+                    const textX = boxX + padding + 4;
+                    const textY = boxY + (padding * 0.7) + (index * lineHeight);
+                    ctx.fillText(line, textX, textY);
+                });
+
+                // 6. Konversi hasil canvas ke gambar JPG & tampilkan preview
+                const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+                document.getElementById("photoPreview").src = dataUrl;
+                document.getElementById("btnDownloadFoto").href = dataUrl;
+                document.getElementById("btnDownloadFoto").download = `TIKOR_${currentLat}_${currentLng}.jpg`;
+                document.getElementById("photoPreviewContainer").style.display = "block";
+
+                // Simpan sebagai Blob untuk fitur Share langsung (Web Share API)
+                canvas.toBlob(blob => {
+                    watermarkedBlob = blob;
+                }, "image/jpeg", 0.9);
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
     }
 
     function kirimKeWA() {
         if (!currentLat || !currentLng) return;
+        const catatan = document.getElementById("catatanInput").value.trim();
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${currentLat},${currentLng}`;
-        const pesan = `Halo, berikut titik koordinat lokasi saya:\n\n📍 *${currentLat}, ${currentLng}*\n\nBuka di Maps:\n${mapsUrl}`;
+        let pesan = `Titik Koordinat GPS:\n${currentLat}, ${currentLng} (Akurasi ±${currentAcc}m)`;
+        if (catatan) pesan += `\nKeterangan: ${catatan}`;
+        pesan += `\n\nLink Google Maps:\n${mapsUrl}`;
+        
         window.location.href = `https://wa.me/?text=${encodeURIComponent(pesan)}`;
     }
 
-    window.onload = startTracking;
+    // Fitur kirim file gambar langsung ke WhatsApp (Didukung di Chrome Android & Safari iOS)
+    async function bagikanFotoWA() {
+        if (!watermarkedBlob) return;
+        const file = new File([watermarkedBlob], `TIKOR_${currentLat}_${currentLng}.jpg`, { type: "image/jpeg" });
+        const catatan = document.getElementById("catatanInput").value.trim();
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${currentLat},${currentLng}`;
+        let textShare = `Tikor: ${currentLat}, ${currentLng}\nMaps: ${mapsUrl}`;
+        if (catatan) textShare = `${catatan}\n` + textShare;
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+                await navigator.share({
+                    files: [file],
+                    title: 'Foto Koordinat GPS',
+                    text: textShare
+                });
+            } catch (err) {
+                console.log("Share dibatalkan:", err);
+            }
+        } else {
+            alert("Browser HP Anda tidak mendukung kirim gambar langsung. Silakan klik tombol 'Simpan Foto ke Galeri' lalu kirim via WhatsApp.");
+        }
+    }
+
+    window.onload = getLocation;
 </script>
 
 </body>
