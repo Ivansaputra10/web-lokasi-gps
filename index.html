@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cek Lokasi, Alamat & Foto Geotagging</title>
+    <title>Cek Lokasi Presisi, Alamat & Foto Geotagging</title>
     <style>
         :root {
             --pln-blue: #0072bc;
@@ -26,7 +26,7 @@
 
         header, footer {
             background-color: #ffffff;
-            padding: 15px 24px;
+            padding: 14px 24px;
             box-shadow: 0 2px 5px rgba(0,0,0,0.05);
             display: flex;
             justify-content: space-between;
@@ -52,10 +52,10 @@
 
         .card {
             background: #ffffff;
-            padding: 30px 24px;
+            padding: 28px 22px;
             border-radius: 20px;
             box-shadow: 0 10px 25px rgba(0, 114, 188, 0.1);
-            max-width: 420px;
+            max-width: 430px;
             width: 100%;
             text-align: center;
             border-top: 5px solid var(--pln-yellow);
@@ -64,8 +64,8 @@
         h3 {
             color: var(--pln-blue);
             margin-top: 0;
-            margin-bottom: 18px;
-            font-size: 22px;
+            margin-bottom: 16px;
+            font-size: 21px;
         }
 
         .status {
@@ -97,7 +97,35 @@
             border: 2px dashed var(--pln-blue);
             border-radius: 12px;
             padding: 16px;
-            margin: 16px 0;
+            margin: 14px 0;
+            position: relative;
+        }
+
+        .lock-badge {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 20px;
+            margin-bottom: 8px;
+        }
+
+        .badge-searching {
+            background-color: #fef3c7;
+            color: #b45309;
+            border: 1px solid #f59e0b;
+        }
+
+        .badge-good {
+            background-color: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #3b82f6;
+        }
+
+        .badge-locked {
+            background-color: #dcfce7;
+            color: #15803d;
+            border: 1px solid #22c55e;
         }
 
         .coordinates {
@@ -110,10 +138,30 @@
 
         .accuracy {
             font-size: 13px;
-            color: #2e7d32;
             font-weight: 600;
             margin-top: 6px;
             margin-bottom: 10px;
+        }
+
+        .btn-refresh-tikor {
+            background-color: #ffffff;
+            color: var(--pln-blue);
+            border: 1.5px solid var(--pln-blue);
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .btn-refresh-tikor:hover {
+            background-color: var(--pln-blue);
+            color: #ffffff;
         }
 
         .address-box {
@@ -145,8 +193,8 @@
         .button-group {
             display: flex;
             flex-direction: column;
-            gap: 12px;
-            margin-top: 20px;
+            gap: 11px;
+            margin-top: 18px;
         }
 
         .btn {
@@ -213,8 +261,9 @@
 
         footer {
             font-size: 12px;
-            color: #999;
+            color: #64748b;
             justify-content: center;
+            text-align: center;
         }
     </style>
 </head>
@@ -238,8 +287,14 @@
         
         <div id="result" style="display: none;">
             <div class="coordinates-box">
+                <div id="lockBadge" class="lock-badge badge-searching">📡 Mengkalibrasi sinyal GPS...</div>
                 <p id="coords" class="coordinates">-</p>
                 <p id="accuracy" class="accuracy">-</p>
+                
+                <button type="button" class="btn-refresh-tikor" onclick="refreshTikor()">
+                    🔄 Refresh / Kalibrasi Ulang Tikor
+                </button>
+
                 <div id="addressText" class="address-box">📍 Mencari detail alamat...</div>
             </div>
 
@@ -268,13 +323,15 @@
 <canvas id="watermarkCanvas" style="display: none;"></canvas>
 
 <footer>
-    &copy; 2026 Layanan Koordinat Presisi | Created by <strong>Ivan Saputra</strong>
+    &copy; 2026 Layanan Koordinat Presisi | Created by&nbsp;<strong>Ivan Saputra</strong>
 </footer>
 
 <script>
     let currentLat = null;
     let currentLng = null;
     let currentAcc = null;
+    let bestAccuracy = Infinity; // Menyimpan nilai akurasi terbaik (terkecil)
+    let isLocked = false;
     let currentAddress = "Alamat sedang dimuat...";
     let lastGeocodedCoords = "";
     let isFetchingAddress = false;
@@ -283,43 +340,89 @@
 
     const options = {
         enableHighAccuracy: true,
-        timeout: 20000,
+        timeout: 25000,
         maximumAge: 0
     };
 
     function getLocation() {
         if ("geolocation" in navigator) {
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+            }
             watchId = navigator.geolocation.watchPosition(success, error, options);
         } else {
             document.getElementById("status").innerHTML = "<span>Browser Anda tidak mendukung Geolocation.</span>";
         }
     }
 
+    function refreshTikor() {
+        // Reset variabel pengunci agar sensor mencari titik baru dari awal
+        bestAccuracy = Infinity;
+        isLocked = false;
+        lastGeocodedCoords = "";
+
+        const badge = document.getElementById("lockBadge");
+        badge.className = "lock-badge badge-searching";
+        badge.innerText = "📡 Mengkalibrasi ulang sinyal GPS...";
+        document.getElementById("accuracy").innerText = "Mencari akurasi < 5 meter...";
+        document.getElementById("accuracy").style.color = "#b45309";
+        document.getElementById("addressText").innerText = "📍 Memperbarui alamat lokasi...";
+
+        getLocation();
+    }
+
     function success(position) {
-        currentLat = position.coords.latitude.toFixed(6);
-        currentLng = position.coords.longitude.toFixed(6);
-        currentAcc = position.coords.accuracy.toFixed(1);
+        if (isLocked) return;
 
-        document.getElementById("status").style.display = "none";
-        document.getElementById("result").style.display = "block";
+        const rawAcc = position.coords.accuracy;
 
-        document.getElementById("coords").innerText = `${currentLat}, ${currentLng}`;
-        document.getElementById("accuracy").innerText = `Akurasi GPS: ±${currentAcc} meter`;
-        document.getElementById("btnMaps").href = `https://www.google.com/maps/search/?api=1&query=${currentLat},${currentLng}`;
+        // Hanya terima pembacaan baru jika lebih akurat dari pembacaan sebelumnya
+        if (rawAcc <= bestAccuracy) {
+            bestAccuracy = rawAcc;
+            currentLat = position.coords.latitude.toFixed(6);
+            currentLng = position.coords.longitude.toFixed(6);
+            currentAcc = rawAcc.toFixed(1);
 
-        // Panggil Reverse Geocoding jika koordinat berubah signifikan (4 digit desimal ~11m)
-        const coordKey = `${Number(currentLat).toFixed(4)},${Number(currentLng).toFixed(4)}`;
-        if (coordKey !== lastGeocodedCoords && !isFetchingAddress) {
-            lastGeocodedCoords = coordKey;
-            fetchAddress(currentLat, currentLng);
-        }
+            document.getElementById("status").style.display = "none";
+            document.getElementById("result").style.display = "block";
 
-        if (position.coords.accuracy <= 5) {
-            navigator.geolocation.clearWatch(watchId);
+            document.getElementById("coords").innerText = `${currentLat}, ${currentLng}`;
+            document.getElementById("btnMaps").href = `https://www.google.com/maps/search/?api=1&query=${currentLat},${currentLng}`;
+
+            const badge = document.getElementById("lockBadge");
+            const accEl = document.getElementById("accuracy");
+
+            // Evaluasi tingkat akurasi & penguncian otomatis
+            if (rawAcc <= 5.0) {
+                isLocked = true;
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+
+                badge.className = "lock-badge badge-locked";
+                badge.innerText = "🔒 Tikor Terkunci Sangat Presisi (≤ 5m)";
+                accEl.innerText = `Akurasi GPS: ±${currentAcc} meter (Terkunci)`;
+                accEl.style.color = "#15803d";
+            } else if (rawAcc <= 10.0) {
+                badge.className = "lock-badge badge-good";
+                badge.innerText = "🎯 Akurasi Baik (< 10m) — Menunggu ≤ 5m...";
+                accEl.innerText = `Akurasi GPS: ±${currentAcc} meter`;
+                accEl.style.color = "#1e40af";
+            } else {
+                badge.className = "lock-badge badge-searching";
+                badge.innerText = "📡 Mengkalibrasi sinyal (Geser ke area terbuka)...";
+                accEl.innerText = `Akurasi GPS: ±${currentAcc} meter (Masih > 10m)`;
+                accEl.style.color = "#b45309";
+            }
+
+            // Ambil alamat otomatis jika koordinat berubah signifikan
+            const coordKey = `${Number(currentLat).toFixed(4)},${Number(currentLng).toFixed(4)}`;
+            if (coordKey !== lastGeocodedCoords && !isFetchingAddress) {
+                lastGeocodedCoords = coordKey;
+                fetchAddress(currentLat, currentLng);
+            }
         }
     }
 
-    // Fungsi Reverse Geocoding menggunakan OpenStreetMap Nominatim (Gratis)
     async function fetchAddress(lat, lng) {
         isFetchingAddress = true;
         try {
@@ -330,14 +433,13 @@
             const data = await response.json();
             if (data && data.address) {
                 const addr = data.address;
-                // Susun bagian alamat dari tingkat jalan hingga kabupaten/provinsi
                 const parts = [
                     addr.road || addr.pedestrian || addr.neighbourhood,
                     addr.village || addr.suburb || addr.hamlet,
                     addr.city_district || addr.district || addr.subdistrict,
                     addr.city || addr.town || addr.regency || addr.county,
                     addr.state
-                ].filter(Boolean); // Hapus bagian yang kosong
+                ].filter(Boolean);
 
                 currentAddress = parts.length > 0 ? parts.join(", ") : data.display_name;
             } else {
@@ -356,7 +458,7 @@
         let text = "Gagal mengambil lokasi.";
         if (err.code === 1) text = "Akses lokasi ditolak. Mohon 'Izinkan' lokasi di browser HP Anda.";
         else if (err.code === 2) text = "Sinyal GPS lemah. Pastikan GPS aktif dan berada di luar ruangan.";
-        else if (err.code === 3) text = "Waktu pencarian GPS habis. Coba refresh halaman.";
+        else if (err.code === 3) text = "Waktu pencarian GPS habis. Klik Refresh untuk mencoba lagi.";
         document.getElementById("status").innerHTML = `<span>${text}</span>`;
     }
 
@@ -365,10 +467,14 @@
             alert("Tunggu sebentar hingga titik koordinat GPS terkunci terlebih dahulu.");
             return;
         }
+        // Peringatan lembut jika akurasi masih di atas 10 meter
+        if (bestAccuracy > 10) {
+            const lanjut = confirm(`Akurasi GPS saat ini masih ±${currentAcc} meter (> 10m).\n\nDisarankan menunggu beberapa detik di area terbuka atau tekan 'Refresh Tikor'. Tetap ambil foto sekarang?`);
+            if (!lanjut) return;
+        }
         document.getElementById("cameraInput").click();
     }
 
-    // Fungsi pembantu untuk memecah teks alamat panjang menjadi beberapa baris agar muat di foto
     function wrapText(ctx, text, maxWidth) {
         const words = text.split(' ');
         const lines = [];
@@ -404,10 +510,8 @@
                 canvas.width = img.width * scale;
                 canvas.height = img.height * scale;
 
-                // 1. Gambar foto asli ke canvas
                 ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-                // 2. Pengaturan ukuran font & batas lebar kotak watermark (maks 85% lebar foto)
                 const fontSize = Math.max(15, Math.round(canvas.width * 0.022));
                 const lineHeight = fontSize * 1.4;
                 const padding = fontSize * 0.8;
@@ -416,7 +520,6 @@
 
                 ctx.font = `bold ${fontSize}px monospace`;
 
-                // 3. Susun baris teks (termasuk alamat yang otomatis turun baris jika panjang)
                 const now = new Date();
                 const tanggal = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
                 const waktu = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':');
@@ -431,7 +534,6 @@
                     rawLines.push(`Ket     : ${catatan}`);
                 }
 
-                // Pecah baris yang terlalu panjang agar tidak keluar dari bingkai foto
                 const finalLines = [];
                 rawLines.forEach(rawLine => {
                     const wrapped = wrapText(ctx, rawLine, maxTextAllowedWidth);
@@ -440,7 +542,6 @@
                     });
                 });
 
-                // 4. Hitung lebar & tinggi kotak watermark
                 let maxTextWidth = 0;
                 finalLines.forEach(line => {
                     const w = ctx.measureText(line).width;
@@ -452,7 +553,6 @@
                 const boxX = padding;
                 const boxY = canvas.height - boxHeight - padding;
 
-                // 5. Gambar latar belakang hitam transparan + aksen kuning PLN
                 ctx.fillStyle = "rgba(0, 0, 0, 0.68)";
                 ctx.beginPath();
                 ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 8);
@@ -461,7 +561,6 @@
                 ctx.fillStyle = "#fdb913";
                 ctx.fillRect(boxX, boxY, 6, boxHeight);
 
-                // 6. Tulis seluruh teks watermark
                 ctx.fillStyle = "#ffffff";
                 ctx.textBaseline = "top";
                 finalLines.forEach((line, index) => {
@@ -470,7 +569,6 @@
                     ctx.fillText(line, textX, textY);
                 });
 
-                // 7. Tampilkan preview & siapkan file unduhan
                 const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
                 document.getElementById("photoPreview").src = dataUrl;
                 document.getElementById("btnDownloadFoto").href = dataUrl;
